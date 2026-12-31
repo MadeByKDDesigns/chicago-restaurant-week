@@ -29,10 +29,13 @@ jobs:
         working-directory: ${{ env.APP_DIR }}
       - run: npx vite build --base=/${{ github.event.repository.name }}/
         working-directory: ${{ env.APP_DIR }}
-      - run: cp dist/index.html dist/404.html
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+      - run: cp dist/client/index.html dist/client/404.html
         working-directory: ${{ env.APP_DIR }}
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: ${{ env.APP_DIR }}/dist
+          path: ${{ env.APP_DIR }}/dist/client
       - id: deployment
         uses: actions/deploy-pages@v4
