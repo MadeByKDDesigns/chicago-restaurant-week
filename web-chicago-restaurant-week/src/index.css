@@ -1,0 +1,117 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Chicago Restaurant Week design system. Color is used for hierarchy only:
+   cobalt = primary actions & scores, violet = originality & sorting, green = savings. */
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 230 66% 11%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 230 66% 11%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 230 66% 11%;
+
+    --primary: 228 92% 52%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 220 33% 96%;
+    --secondary-foreground: 230 66% 11%;
+
+    --muted: 220 33% 96%;
+    --muted-foreground: 230 17% 43%;
+
+    --accent: 220 33% 96%;
+    --accent-foreground: 230 66% 11%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 220 27% 92%;
+    --input: 220 27% 88%;
+    --ring: 228 92% 52%;
+
+    --radius: 1rem;
+
+    --cobalt: 228 92% 52%;
+    --cobalt-soft: 226 100% 95%;
+    --violet: 263 73% 49%;
+    --savings: 145 80% 35%;
+    --ink: 230 66% 11%;
+    --slate: 230 17% 43%;
+    --track: 220 30% 93%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+    font-feature-settings: "ss01", "cv11";
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(220 15% 80%) transparent;
+  }
+  .scroll-thin::-webkit-scrollbar {
+    width: 8px;
+  }
+  .scroll-thin::-webkit-scrollbar-thumb {
+    background: hsl(220 15% 80%);
+    border-radius: 999px;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-rise {
+  animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.animate-grow {
+  transform-origin: left center;
+  animation: grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise,
+  .animate-grow {
+    animation: none;
+  }
+}

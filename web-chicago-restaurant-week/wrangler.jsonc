@@ -1,0 +1,14 @@
+{
+  "name": "chicago-restaurant-week",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-04-29",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "CRW_DB", "class_name": "CrwDb" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CrwDb"] }]
+}

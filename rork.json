@@ -1,0 +1,10 @@
+{
+  "apps": [
+    {
+      "name": "Chicago Restaurant Week",
+      "path": "web-chicago-restaurant-week",
+      "framework": "web"
+    }
+  ],
+  "$schema": "https://rork.com/schema/rork.json"
+}
