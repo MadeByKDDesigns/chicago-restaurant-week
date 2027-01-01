@@ -183,6 +183,8 @@ export default function Home() {
   const menuCount = data.restaurants.reduce((n, r) => n + r.meals.length, 0);
   const totalCount = data.totalCount > 0 ? data.totalCount : EVENT.totalCount;
   const pct = totalCount > 0 ? (rankedCount / totalCount) * 100 : 0;
+  // Once Restaurant Week starts, Rankings takes the countdown's spot (top) and vice versa.
+  const started = daysUntil(EVENT.start) <= 0;
 
   if (isLoading) {
     return (
@@ -206,19 +208,14 @@ export default function Home() {
 
   return (
     <main className="mx-auto grid max-w-[1400px] gap-6 px-5 py-8 md:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-7">
-      {/* Left column (third width on desktop): countdown on top, rankings below. Second on mobile. */}
-      <div className="order-2 flex flex-col gap-6 lg:order-1 lg:gap-7">
-        {/* Mobile keeps the old order (Rankings, then Countdown); desktop flips them. */}
-        <div className="order-2 lg:order-1">
-          <Countdown />
-        </div>
-        <div className="order-1 lg:order-2">
-          <TopRankings />
-        </div>
+      {/* Left column on desktop (third width): Countdown above Rankings until the event
+          starts, then they swap. On mobile they sit first and last around voting. */}
+      <div className={started ? "order-3 lg:col-start-1 lg:row-start-2" : "order-1 lg:col-start-1 lg:row-start-1"}>
+        <Countdown />
       </div>
 
-      {/* Right side: ranked count + voting. First on mobile. */}
-      <section className="animate-rise order-1 flex flex-col overflow-hidden rounded-[24px] border bg-white shadow-[0_2px_24px_-12px_rgba(10,16,48,0.18)] lg:order-2">
+      {/* Ranked count + voting: right side on desktop (spans both rows), middle on mobile. */}
+      <section className="animate-rise order-2 flex flex-col overflow-hidden rounded-[24px] border bg-white shadow-[0_2px_24px_-12px_rgba(10,16,48,0.18)] lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <div className="px-7 pb-8 pt-8 md:px-10">
           {data.hasMenuData ? (
             <>
@@ -249,6 +246,9 @@ export default function Home() {
         <VoteList />
       </section>
 
+      <div className={started ? "order-1 lg:col-start-1 lg:row-start-1" : "order-3 lg:col-start-1 lg:row-start-2"}>
+        <TopRankings />
+      </div>
     </main>
   );
 }
