@@ -206,7 +206,7 @@ function SortDropdown({
 }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl bg-violet px-4 text-[16px] font-bold text-white shadow-[0_8px_20px_-10px_hsl(var(--violet))] outline-none transition hover:brightness-110">
+      <DropdownMenuTrigger className="flex h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl border-2 border-ink/20 bg-white px-4 text-[16px] font-bold text-ink outline-none transition-colors hover:border-ink/40">
         {withPrefix ? `Sort by: ${SORT_LABELS[sort]}` : SORT_LABELS[sort]}
         <ChevronDown className="h-4 w-4" strokeWidth={3} />
       </DropdownMenuTrigger>
@@ -268,7 +268,7 @@ function FilterSidebarContent({
         <button
           type="button"
           onClick={onClear}
-          className="flex h-12 items-center gap-1.5 rounded-2xl px-3 text-[15px] font-semibold text-slate hover:text-ink"
+          className="flex h-12 items-center gap-1.5 rounded-2xl px-3 text-[15px] font-semibold text-slate hover:text-ink lg:hidden"
         >
           <X className="h-4 w-4" /> Clear filters
         </button>
@@ -480,11 +480,11 @@ export default function Rankings() {
           type="button"
           onClick={() => setFiltersOpen((v) => !v)}
           aria-expanded={filtersOpen}
-          className="flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-violet px-4 text-[16px] font-bold text-white shadow-[0_8px_20px_-10px_hsl(var(--violet))] outline-none transition hover:brightness-110"
+          className="flex h-12 shrink-0 items-center gap-2 rounded-2xl border-2 border-ink/20 bg-white px-4 text-[16px] font-bold text-ink outline-none transition-colors hover:border-ink/40 lg:border-transparent lg:bg-violet lg:text-white lg:shadow-[0_8px_20px_-10px_hsl(var(--violet))] lg:hover:brightness-110"
         >
           <SlidersHorizontal className="h-4 w-4" strokeWidth={2.75} />
           <span className="max-sm:hidden">{filtersOpen ? "Hide filters" : "Show filters"}</span>
-          {selectedCount > 0 && <span className="tabular rounded-full bg-white/20 px-1.5 text-[13px]">{selectedCount}</span>}
+          {selectedCount > 0 && <span className="tabular rounded-full bg-ink/10 px-1.5 text-[13px] lg:bg-white/20">{selectedCount}</span>}
         </button>
 
         <button
@@ -621,15 +621,7 @@ export default function Rankings() {
         </button>
         </>)}
 
-        {anyFilter && !filtersOpen && (
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="flex h-12 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl px-3 text-[15px] font-semibold text-slate hover:text-ink"
-          >
-            <X className="h-4 w-4" /> Clear filters
-          </button>
-        )}
+
         </div>
 
         <button
@@ -641,6 +633,16 @@ export default function Rankings() {
         >
           <ChevronRight className="h-5 w-5" strokeWidth={3} />
         </button>
+
+        {anyFilter && (
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="hidden h-12 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl border-2 border-ink/20 bg-white px-4 text-[15px] font-bold text-ink outline-none transition-colors hover:border-ink/40 sm:flex"
+          >
+            <X className="h-4 w-4" strokeWidth={2.75} /> Clear filters
+          </button>
+        )}
 
         {/* Mobile bar: sort dropdown pinned right, without the "Sort by:" prefix */}
         <div className="ml-auto shrink-0 sm:hidden">
