@@ -648,11 +648,11 @@ export default function Rankings() {
           type="button"
           onClick={() => setFiltersOpen((v) => !v)}
           aria-expanded={filtersOpen}
-          className="flex h-12 shrink-0 items-center gap-2 rounded-2xl border-2 border-ink/20 bg-white px-4 text-[16px] font-bold text-ink outline-none transition-colors hover:border-ink/40 lg:border-transparent lg:bg-violet lg:text-white lg:shadow-[0_8px_20px_-10px_hsl(var(--violet))] lg:hover:brightness-110"
+          className="flex h-12 shrink-0 items-center gap-2 rounded-2xl border-2 border-ink/20 bg-white px-4 text-[16px] font-bold text-ink outline-none transition-colors hover:border-ink/40"
         >
           <SlidersHorizontal className="h-4 w-4" strokeWidth={2.75} />
           <span className="max-sm:hidden">{filtersOpen ? "Hide filters" : "Show filters"}</span>
-          {selectedCount > 0 && <span className="tabular rounded-full bg-ink/10 px-1.5 text-[13px] lg:bg-white/20">{selectedCount}</span>}
+          {selectedCount > 0 && <span className="tabular rounded-full bg-ink/10 px-1.5 text-[13px]">{selectedCount}</span>}
         </button>
 
         <button
