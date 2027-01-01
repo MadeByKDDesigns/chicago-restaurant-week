@@ -33,7 +33,7 @@ function Countdown() {
     <section className="animate-rise relative overflow-hidden rounded-[24px] border bg-white shadow-[0_2px_24px_-12px_rgba(10,16,48,0.18)] [animation-delay:160ms]">
       <div className="relative z-10 px-7 pt-7 md:px-8 md:pt-8">
         <h2 className="text-[26px] font-bold tracking-tight text-ink md:text-[30px]">{EVENT.name}</h2>
-        <p className="mt-1 text-[44px] font-black uppercase leading-[0.95] tracking-[-0.03em] text-cobalt md:text-[64px]">
+        <p className="mt-1 text-[44px] font-black uppercase leading-[0.95] tracking-[-0.03em] text-cobalt md:text-[56px] lg:text-[44px] xl:text-[58px]">
           {headline}
         </p>
         <p className="mt-3 text-[20px] font-semibold tracking-tight text-ink md:text-[24px]">{EVENT.label}</p>
@@ -110,10 +110,10 @@ function VoteList() {
 
   return (
     <div className="flex min-h-0 flex-col">
-      <h2 className="px-7 pt-7 text-[22px] font-bold tracking-tight text-ink md:px-10 md:text-[26px]">
+      <h2 className="px-7 pt-8 text-[34px] font-extrabold leading-[1.05] tracking-tight text-ink md:px-10 md:text-[42px]">
         Vote for which restaurants will be added next:
       </h2>
-      <ul className="scroll-thin mt-3 max-h-[372px] overflow-y-auto">
+      <ul className="scroll-thin mt-4 max-h-[372px] overflow-y-auto lg:h-[480px] lg:max-h-none">
         {rows.map((c) => (
           <li
             key={c.slug}
@@ -205,8 +205,20 @@ export default function Home() {
   }
 
   return (
-    <main className="mx-auto grid max-w-[1400px] gap-6 px-5 py-8 md:px-8 lg:grid-cols-[1.12fr_1fr] lg:gap-7">
-      <section className="animate-rise flex flex-col overflow-hidden rounded-[24px] border bg-white shadow-[0_2px_24px_-12px_rgba(10,16,48,0.18)]">
+    <main className="mx-auto grid max-w-[1400px] gap-6 px-5 py-8 md:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-7">
+      {/* Left column (third width on desktop): countdown on top, rankings below. Second on mobile. */}
+      <div className="order-2 flex flex-col gap-6 lg:order-1 lg:gap-7">
+        {/* Mobile keeps the old order (Rankings, then Countdown); desktop flips them. */}
+        <div className="order-2 lg:order-1">
+          <Countdown />
+        </div>
+        <div className="order-1 lg:order-2">
+          <TopRankings />
+        </div>
+      </div>
+
+      {/* Right side: ranked count + voting. First on mobile. */}
+      <section className="animate-rise order-1 flex flex-col overflow-hidden rounded-[24px] border bg-white shadow-[0_2px_24px_-12px_rgba(10,16,48,0.18)] lg:order-2">
         <div className="px-7 pb-8 pt-8 md:px-10">
           {data.hasMenuData ? (
             <>
@@ -237,10 +249,6 @@ export default function Home() {
         <VoteList />
       </section>
 
-      <div className="flex flex-col gap-6 lg:gap-7">
-        <TopRankings />
-        <Countdown />
-      </div>
     </main>
   );
 }
