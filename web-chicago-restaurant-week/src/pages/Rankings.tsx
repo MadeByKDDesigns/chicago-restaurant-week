@@ -1,4 +1,4 @@
-import { ArrowDown, ChevronDown, ChevronLeft, ChevronRight, SlidersHorizontal, X } from "lucide-react";
+import { ArrowDown, Check, ChevronDown, ChevronLeft, ChevronRight, SlidersHorizontal, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -83,6 +83,69 @@ function FilterPill({
   fullWidth?: boolean;
 }) {
   const active = selected.length > 0;
+  const [panelOpen, setPanelOpen] = useState(false);
+
+  // In the sidebar the dropdown opens inline (accordion): the options take
+  // flow space at full width and push everything below them down, instead of
+  // floating over it as a popover.
+  if (fullWidth) {
+    return (
+      <div>
+        <button
+          type="button"
+          aria-expanded={panelOpen}
+          onClick={() => setPanelOpen((v) => !v)}
+          className={cn(
+            "flex h-12 w-full items-center gap-2 whitespace-nowrap rounded-2xl border-2 bg-white px-4 text-[16px] font-bold text-ink outline-none transition-colors hover:border-ink/30 focus-visible:border-ink/40",
+            active && "border-ink bg-ink text-white hover:border-ink",
+            panelOpen && !active && "border-ink/40",
+          )}
+        >
+          {label}
+          {active && <span className="tabular rounded-full bg-white/20 px-1.5 text-[13px]">{selected.length}</span>}
+          <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 transition-transform", panelOpen && "rotate-180")} strokeWidth={3} />
+        </button>
+        {panelOpen && (
+          <div className="mt-2 flex max-h-[min(42vh,360px)] w-full flex-col rounded-xl border bg-white p-1.5 shadow-[0_2px_16px_-8px_rgba(10,16,48,0.25)]">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              {options.map((o) => {
+                const checked = selected.includes(o);
+                return (
+                  <button
+                    key={o}
+                    type="button"
+                    aria-pressed={checked}
+                    onClick={() => onChange(checked ? selected.filter((x) => x !== o) : [...selected, o])}
+                    className="flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-left text-[15px] leading-snug text-ink hover:bg-muted"
+                  >
+                    <span
+                      className={cn(
+                        "mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border-2",
+                        checked ? "border-ink bg-ink text-white" : "border-ink/30 bg-white text-transparent",
+                      )}
+                    >
+                      <Check className="h-3 w-3" strokeWidth={3.5} />
+                    </span>
+                    <span className="[overflow-wrap:anywhere]">{o}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {active && (
+              <button
+                type="button"
+                onClick={() => onChange([])}
+                className="w-full shrink-0 border-t px-2 py-2 text-left text-[14px] font-semibold text-slate hover:bg-muted"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -417,7 +480,7 @@ export default function Rankings() {
           type="button"
           onClick={() => setFiltersOpen((v) => !v)}
           aria-expanded={filtersOpen}
-          className="flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-ink px-4 text-[16px] font-bold text-white outline-none transition hover:brightness-125"
+          className="flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-violet px-4 text-[16px] font-bold text-white shadow-[0_8px_20px_-10px_hsl(var(--violet))] outline-none transition hover:brightness-110"
         >
           <SlidersHorizontal className="h-4 w-4" strokeWidth={2.75} />
           <span className="max-sm:hidden">{filtersOpen ? "Hide filters" : "Show filters"}</span>
