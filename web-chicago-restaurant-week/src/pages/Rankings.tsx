@@ -12,14 +12,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetTitle,
-} from "@/components/ui/sheet";
 import { InfoTip } from "@/components/InfoTip";
 import { useCrwData } from "@/lib/crw";
 import { fmtMoney, fmtSavings, type Meal, type OwnershipOption, type Restaurant } from "@/lib/data";
@@ -82,11 +74,13 @@ function FilterPill({
   options,
   selected,
   onChange,
+  fullWidth = false,
 }: {
   label: string;
   options: string[];
   selected: string[];
   onChange: (next: string[]) => void;
+  fullWidth?: boolean;
 }) {
   const active = selected.length > 0;
   return (
@@ -95,6 +89,7 @@ function FilterPill({
         className={cn(
           "flex h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl border-2 bg-white px-4 text-[16px] font-bold text-ink outline-none transition-colors hover:border-ink/30 focus-visible:border-ink/40 data-[state=open]:border-ink/40",
           active && "border-ink bg-ink text-white hover:border-ink",
+          fullWidth && "w-full justify-between",
         )}
       >
         {label}
@@ -133,6 +128,89 @@ function FilterPill({
         )}
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+/** Sort dropdown; the mobile bar instance drops the "Sort by:" prefix. */
+function SortDropdown({
+  sort,
+  onChange,
+  withPrefix,
+}: {
+  sort: SortKey;
+  onChange: (v: SortKey) => void;
+  withPrefix: boolean;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className="flex h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl bg-violet px-4 text-[16px] font-bold text-white shadow-[0_8px_20px_-10px_hsl(var(--violet))] outline-none transition hover:brightness-110">
+        {withPrefix ? `Sort by: ${SORT_LABELS[sort]}` : SORT_LABELS[sort]}
+        <ChevronDown className="h-4 w-4" strokeWidth={3} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-[240px] rounded-xl p-1.5">
+        <DropdownMenuRadioGroup value={sort} onValueChange={(v) => onChange(v as SortKey)}>
+          {(Object.keys(SORT_LABELS) as SortKey[]).map((k) => (
+            <DropdownMenuRadioItem key={k} value={k} className="rounded-lg py-2 text-[15px]">
+              {SORT_LABELS[k]}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** The filter dropdowns as a vertical stack, used inside the sidebar/panel. */
+function FilterSidebarContent({
+  filterOptions,
+  filters,
+  onFilterChange,
+  jamesBeardOnly,
+  onToggleAwards,
+  anyFilter,
+  onClear,
+}: {
+  filterOptions: Record<FilterKey, string[]>;
+  filters: Record<FilterKey, string[]>;
+  onFilterChange: (key: FilterKey, next: string[]) => void;
+  jamesBeardOnly: boolean;
+  onToggleAwards: () => void;
+  anyFilter: boolean;
+  onClear: () => void;
+}) {
+  return (
+    <div className="space-y-3">
+      {FILTERS.map(({ key, label }) => (
+        <FilterPill
+          key={key}
+          label={label}
+          options={filterOptions[key]}
+          selected={filters[key]}
+          onChange={(next) => onFilterChange(key, next)}
+          fullWidth
+        />
+      ))}
+      <button
+        type="button"
+        aria-pressed={jamesBeardOnly}
+        onClick={onToggleAwards}
+        className={cn(
+          "flex h-12 w-full items-center gap-2 rounded-2xl border-2 bg-white px-4 text-left text-[16px] font-bold text-ink outline-none transition-colors hover:border-ink/30",
+          jamesBeardOnly && "border-ink bg-ink text-white hover:border-ink",
+        )}
+      >
+        James Beard Nominee or Winner
+      </button>
+      {anyFilter && (
+        <button
+          type="button"
+          onClick={onClear}
+          className="flex h-12 items-center gap-1.5 rounded-2xl px-3 text-[15px] font-semibold text-slate hover:text-ink"
+        >
+          <X className="h-4 w-4" /> Clear filters
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -270,6 +348,12 @@ export default function Rankings() {
       [key]: key === "ownership" ? expandOwnershipSelection(next, f.ownership, ownershipOptions) : next,
     }));
 
+  const onSortChange = (v: SortKey) => {
+    setSort(v);
+    // The overall score is built on averages, so "both" only makes sense with Average.
+    if (v === "both") setMode("avg");
+  };
+
   const clearFilters = () => {
     setFilters({ neighborhood: [], cuisine: [], dietary: [], ownership: [], meal: [] });
     setJamesBeardOnly(false);
@@ -308,6 +392,26 @@ export default function Rankings() {
         Chicago Restaurant Week Rankings
       </h1>
 
+      <div className="lg:flex lg:items-start lg:gap-6">
+        {/* Filters sidebar: inline on desktop so the page stays visible beside it */}
+        {filtersOpen && (
+          <aside className="animate-rise sticky top-6 hidden w-[288px] shrink-0 lg:block">
+            <div className="rounded-[24px] border bg-white p-4 shadow-[0_2px_24px_-12px_rgba(10,16,48,0.18)]">
+              <h2 className="px-1 pb-2 text-[18px] font-extrabold tracking-tight text-ink">Filters</h2>
+              <FilterSidebarContent
+          filterOptions={filterOptions}
+          filters={filters}
+          onFilterChange={onFilterChange}
+          jamesBeardOnly={jamesBeardOnly}
+          onToggleAwards={() => setJamesBeardOnly((v) => !v)}
+          anyFilter={anyFilter}
+          onClear={clearFilters}
+              />
+            </div>
+          </aside>
+        )}
+
+        <div className="min-w-0 flex-1">
       <div className="animate-rise mt-7 flex items-center gap-2 [animation-delay:60ms]">
         <button
           type="button"
@@ -316,7 +420,7 @@ export default function Rankings() {
           className="flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-ink px-4 text-[16px] font-bold text-white outline-none transition hover:brightness-125"
         >
           <SlidersHorizontal className="h-4 w-4" strokeWidth={2.75} />
-          {filtersOpen ? "Hide filters" : "Show filters"}
+          <span className="max-sm:hidden">{filtersOpen ? "Hide filters" : "Show filters"}</span>
           {selectedCount > 0 && <span className="tabular rounded-full bg-white/20 px-1.5 text-[13px]">{selectedCount}</span>}
         </button>
 
@@ -325,7 +429,7 @@ export default function Rankings() {
           aria-label="Scroll filters left"
           onClick={() => scrollStrip(-1)}
           disabled={!canScrollLeft}
-          className="flex h-12 w-10 shrink-0 items-center justify-center rounded-2xl border-2 bg-white text-ink outline-none transition hover:border-ink/30 disabled:cursor-not-allowed disabled:opacity-40"
+          className="hidden h-12 w-10 shrink-0 items-center justify-center max-sm:hidden sm:flex rounded-2xl border-2 bg-white text-ink outline-none transition hover:border-ink/30 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ChevronLeft className="h-5 w-5" strokeWidth={3} />
         </button>
@@ -333,7 +437,7 @@ export default function Rankings() {
         <div
           ref={stripRef}
           onScroll={updateCarets}
-          className="flex min-w-0 flex-1 items-center gap-3 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="hidden min-w-0 flex-1 items-center gap-3 overflow-x-auto py-1 [scrollbar-width:none] sm:flex [&::-webkit-scrollbar]:hidden"
         >
         <DropdownMenu>
           <DropdownMenuTrigger className="flex h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl bg-violet px-5 text-[16px] font-bold text-white shadow-[0_8px_20px_-10px_hsl(var(--violet))] outline-none transition hover:brightness-110">
@@ -430,6 +534,7 @@ export default function Rankings() {
           }
         />
 
+        {!filtersOpen && (<>
         {FILTERS.map(({ key, label }) => (
           <FilterPill
             key={key}
@@ -451,8 +556,9 @@ export default function Rankings() {
         >
           {jamesBeardOnly ? "James Beard Nominee or Winner" : "Awards"}
         </button>
+        </>)}
 
-        {anyFilter && (
+        {anyFilter && !filtersOpen && (
           <button
             type="button"
             onClick={clearFilters}
@@ -468,89 +574,17 @@ export default function Rankings() {
           aria-label="Scroll filters right"
           onClick={() => scrollStrip(1)}
           disabled={!canScrollRight}
-          className="flex h-12 w-10 shrink-0 items-center justify-center rounded-2xl border-2 bg-white text-ink outline-none transition hover:border-ink/30 disabled:cursor-not-allowed disabled:opacity-40"
+          className="hidden h-12 w-10 shrink-0 items-center justify-center max-sm:hidden sm:flex rounded-2xl border-2 bg-white text-ink outline-none transition hover:border-ink/30 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ChevronRight className="h-5 w-5" strokeWidth={3} />
         </button>
+
+        {/* Mobile bar: sort dropdown pinned right, without the "Sort by:" prefix */}
+        <div className="ml-auto shrink-0 sm:hidden">
+          <SortDropdown sort={sort} onChange={onSortChange} withPrefix={false} />
+        </div>
       </div>
 
-      {/* Filters sidebar (same selections as the pills above) */}
-      <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
-        <SheetContent side="left" className="flex w-[320px] max-w-[85vw] flex-col gap-0 overflow-y-auto p-0">
-          <div className="border-b px-5 py-4 pr-12">
-            <SheetTitle className="text-[22px] font-extrabold tracking-tight text-ink">Filters</SheetTitle>
-            <SheetDescription className="mt-0.5 text-[14px] text-slate">Refine the rankings list.</SheetDescription>
-          </div>
-
-          <div className="flex-1 space-y-7 px-5 py-5">
-            {FILTERS.map(({ key, label }) => {
-              const selected = filters[key];
-              return (
-                <div key={key}>
-                  <h3 className="flex items-center gap-2 text-[16px] font-bold text-ink">
-                    {label}
-                    {selected.length > 0 && (
-                      <span className="tabular rounded-full bg-ink px-1.5 text-[12px] font-bold text-white">{selected.length}</span>
-                    )}
-                  </h3>
-                  <ul className="mt-2 space-y-0.5">
-                    {filterOptions[key].map((o) => (
-                      <li key={o}>
-                        <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-muted">
-                          <Checkbox
-                            checked={selected.includes(o)}
-                            onCheckedChange={(on) =>
-                              onFilterChange(key, on === true ? [...selected, o] : selected.filter((s) => s !== o))
-                            }
-                          />
-                          <span className="text-[15px] text-ink [overflow-wrap:anywhere]">{o}</span>
-                        </label>
-                      </li>
-                    ))}
-                  </ul>
-                  {selected.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => onFilterChange(key, [])}
-                      className="mt-1 px-2 text-[14px] font-semibold text-slate hover:text-ink"
-                    >
-                      Clear
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-
-            <div>
-              <h3 className="text-[16px] font-bold text-ink">Awards</h3>
-              <label className="mt-2 flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-muted">
-                <Checkbox checked={jamesBeardOnly} onCheckedChange={(on) => setJamesBeardOnly(on === true)} />
-                <span className="text-[15px] text-ink">James Beard Nominee or Winner</span>
-              </label>
-            </div>
-          </div>
-
-          <div className="flex gap-2 border-t px-5 pb-16 pt-4">
-            {anyFilter && (
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="flex h-12 flex-1 items-center justify-center rounded-2xl border-2 text-[16px] font-bold text-ink outline-none transition hover:border-ink/40"
-              >
-                Clear filters
-              </button>
-            )}
-            <SheetClose asChild>
-              <button
-                type="button"
-                className="flex h-12 flex-1 items-center justify-center rounded-2xl bg-cobalt text-[16px] font-bold text-white outline-none transition hover:brightness-110"
-              >
-                Hide filters
-              </button>
-            </SheetClose>
-          </div>
-        </SheetContent>
-      </Sheet>
 
       <div className="animate-rise mt-8 overflow-hidden rounded-[24px] border bg-white shadow-[0_2px_24px_-12px_rgba(10,16,48,0.18)] [animation-delay:120ms]">
         <div className="overflow-x-auto">
@@ -642,6 +676,53 @@ export default function Rankings() {
 
       {/* Spacer so the last rows can scroll clear of the sticky disclaimer */}
       <div className="h-28 sm:h-20" aria-hidden="true" />
+        </div>
+      </div>
+
+      {/* Mobile filters panel (overlay) */}
+      {filtersOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <button
+            type="button"
+            aria-label="Close filters"
+            onClick={() => setFiltersOpen(false)}
+            className="absolute inset-0 bg-black/60"
+          />
+          <aside className="absolute inset-y-0 left-0 flex w-[320px] max-w-[85vw] flex-col bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b px-5 py-4">
+              <h2 className="text-[20px] font-extrabold tracking-tight text-ink">Filters</h2>
+              <button
+                type="button"
+                aria-label="Hide filters"
+                onClick={() => setFiltersOpen(false)}
+                className="rounded-full p-1.5 text-ink hover:bg-muted"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto px-5 py-4">
+              <FilterSidebarContent
+          filterOptions={filterOptions}
+          filters={filters}
+          onFilterChange={onFilterChange}
+          jamesBeardOnly={jamesBeardOnly}
+          onToggleAwards={() => setJamesBeardOnly((v) => !v)}
+          anyFilter={anyFilter}
+          onClear={clearFilters}
+              />
+            </div>
+            <div className="border-t px-5 pb-16 pt-4">
+              <button
+                type="button"
+                onClick={() => setFiltersOpen(false)}
+                className="flex h-12 w-full items-center justify-center rounded-2xl bg-cobalt text-[16px] font-bold text-white outline-none transition hover:brightness-110"
+              >
+                Hide filters
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
 
       {/* Sticky disclaimer */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-muted/95 backdrop-blur">
