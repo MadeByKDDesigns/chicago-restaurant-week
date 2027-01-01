@@ -24,8 +24,8 @@ function useHoverCapable(): boolean {
 
 /**
  * Pointer-help bubble with a short summary and an optional longer version
- * behind a "More" link. On mouse devices it follows the hover tooltip
- * pattern (the content stays open while the pointer is over it); on touch
+ * behind a "More" link. On mouse devices it opens on hover, and a click pins
+ * it open until a second click, a click elsewhere or Escape; on touch
  * devices a hover tooltip would open and close within a single tap, so it
  * toggles on tap instead and stays open until a tap elsewhere.
  */
@@ -47,10 +47,18 @@ export function InfoTip({
   const hoverCapable = useHoverCapable();
   const [open, setOpen] = React.useState(false);
   const [expanded, setExpanded] = React.useState(false);
+  /** Mouse devices only: opened by a click, so it survives the pointer leaving. */
+  const [pinned, setPinned] = React.useState(false);
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
 
   const handleOpenChange = (next: boolean) => {
     setOpen(next);
     if (!next) setExpanded(false);
+  };
+
+  const closePinned = () => {
+    setPinned(false);
+    handleOpenChange(false);
   };
 
   const button = (
@@ -86,9 +94,35 @@ export function InfoTip({
 
   if (hoverCapable) {
     return (
-      <Tooltip open={open} onOpenChange={handleOpenChange}>
-        <TooltipTrigger asChild>{button}</TooltipTrigger>
+      <Tooltip
+        open={open || pinned}
+        onOpenChange={(next) => {
+          // A pinned bubble ignores the hover-leave close.
+          if (next || !pinned) handleOpenChange(next);
+        }}
+      >
+        <TooltipTrigger
+          asChild
+          ref={triggerRef}
+          // Radix closes tooltips when the trigger is pressed; a click pins instead.
+          onPointerDown={(e) => e.preventDefault()}
+          onClick={(e) => {
+            e.preventDefault();
+            if (pinned) closePinned();
+            else {
+              setPinned(true);
+              setOpen(true);
+            }
+          }}
+        >
+          {button}
+        </TooltipTrigger>
         <TooltipContent
+          onPointerDownOutside={(e) => {
+            if (triggerRef.current?.contains(e.target as Node)) e.preventDefault();
+            else closePinned();
+          }}
+          onEscapeKeyDown={closePinned}
           side="bottom"
           align="start"
           collisionPadding={16}
