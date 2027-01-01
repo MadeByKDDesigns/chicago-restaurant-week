@@ -1,5 +1,5 @@
-import { ArrowDown, ChevronDown, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { ArrowDown, ChevronDown, ChevronLeft, ChevronRight, SlidersHorizontal, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { ScoreRing } from "@/components/ScoreRing";
@@ -12,6 +12,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { InfoTip } from "@/components/InfoTip";
 import { useCrwData } from "@/lib/crw";
 import { fmtMoney, fmtSavings, type Meal, type OwnershipOption, type Restaurant } from "@/lib/data";
@@ -85,7 +93,7 @@ function FilterPill({
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          "flex h-12 items-center gap-2 rounded-2xl border-2 bg-white px-4 text-[16px] font-bold text-ink outline-none transition-colors hover:border-ink/30 focus-visible:border-ink/40 data-[state=open]:border-ink/40",
+          "flex h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl border-2 bg-white px-4 text-[16px] font-bold text-ink outline-none transition-colors hover:border-ink/30 focus-visible:border-ink/40 data-[state=open]:border-ink/40",
           active && "border-ink bg-ink text-white hover:border-ink",
         )}
       >
@@ -168,6 +176,35 @@ export default function Rankings() {
 
   const { data, isLoading } = useCrwData();
   const [jamesBeardOnly, setJamesBeardOnly] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const stripRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateCarets = useCallback(() => {
+    const el = stripRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    updateCarets();
+    const el = stripRef.current;
+    const ro = el ? new ResizeObserver(updateCarets) : null;
+    ro?.observe(el!);
+    window.addEventListener("resize", updateCarets);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", updateCarets);
+    };
+  }, [isLoading, updateCarets]);
+
+  const scrollStrip = (dir: 1 | -1) => {
+    const el = stripRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * Math.max(240, el.clientWidth * 0.7), behavior: "smooth" });
+  };
   const restaurants = data.restaurants;
   const ownershipOptions = data.ownershipOptions;
 
@@ -225,6 +262,18 @@ export default function Rankings() {
 
   const maxSavings = Math.max(1, ...rows.map((x) => Math.max(0, x.savings ?? 0)));
   const anyFilter = Object.values(filters).some((v) => v.length > 0) || jamesBeardOnly;
+  const selectedCount = Object.values(filters).reduce((n, v) => n + v.length, 0) + (jamesBeardOnly ? 1 : 0);
+
+  const onFilterChange = (key: FilterKey, next: string[]) =>
+    setFilters((f) => ({
+      ...f,
+      [key]: key === "ownership" ? expandOwnershipSelection(next, f.ownership, ownershipOptions) : next,
+    }));
+
+  const clearFilters = () => {
+    setFilters({ neighborhood: [], cuisine: [], dietary: [], ownership: [], meal: [] });
+    setJamesBeardOnly(false);
+  };
 
   if (isLoading) {
     return (
@@ -259,9 +308,35 @@ export default function Rankings() {
         Chicago Restaurant Week Rankings
       </h1>
 
-      <div className="animate-rise mt-7 flex flex-wrap items-center gap-3 [animation-delay:60ms]">
+      <div className="animate-rise mt-7 flex items-center gap-2 [animation-delay:60ms]">
+        <button
+          type="button"
+          onClick={() => setFiltersOpen((v) => !v)}
+          aria-expanded={filtersOpen}
+          className="flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-ink px-4 text-[16px] font-bold text-white outline-none transition hover:brightness-125"
+        >
+          <SlidersHorizontal className="h-4 w-4" strokeWidth={2.75} />
+          {filtersOpen ? "Hide filters" : "Show filters"}
+          {selectedCount > 0 && <span className="tabular rounded-full bg-white/20 px-1.5 text-[13px]">{selectedCount}</span>}
+        </button>
+
+        <button
+          type="button"
+          aria-label="Scroll filters left"
+          onClick={() => scrollStrip(-1)}
+          disabled={!canScrollLeft}
+          className="flex h-12 w-10 shrink-0 items-center justify-center rounded-2xl border-2 bg-white text-ink outline-none transition hover:border-ink/30 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <ChevronLeft className="h-5 w-5" strokeWidth={3} />
+        </button>
+
+        <div
+          ref={stripRef}
+          onScroll={updateCarets}
+          className="flex min-w-0 flex-1 items-center gap-3 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
         <DropdownMenu>
-          <DropdownMenuTrigger className="flex h-12 items-center gap-2 rounded-2xl bg-violet px-5 text-[16px] font-bold text-white shadow-[0_8px_20px_-10px_hsl(var(--violet))] outline-none transition hover:brightness-110">
+          <DropdownMenuTrigger className="flex h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl bg-violet px-5 text-[16px] font-bold text-white shadow-[0_8px_20px_-10px_hsl(var(--violet))] outline-none transition hover:brightness-110">
             Sort by: {SORT_LABELS[sort]}
             <ChevronDown className="h-4 w-4" strokeWidth={3} />
           </DropdownMenuTrigger>
@@ -284,7 +359,7 @@ export default function Rankings() {
         </DropdownMenu>
 
         <div
-          className={cn("flex h-12 items-center rounded-2xl bg-track p-1 transition-opacity", sort === "both" && "opacity-55")}
+          className={cn("flex h-12 shrink-0 items-center rounded-2xl bg-track p-1 transition-opacity", sort === "both" && "opacity-55")}
           role="radiogroup"
           aria-label="Savings mode"
           aria-disabled={sort === "both"}
@@ -361,12 +436,7 @@ export default function Rankings() {
             label={label}
             options={filterOptions[key]}
             selected={filters[key]}
-            onChange={(next) =>
-              setFilters((f) => ({
-                ...f,
-                [key]: key === "ownership" ? expandOwnershipSelection(next, f.ownership, ownershipOptions) : next,
-              }))
-            }
+            onChange={(next) => onFilterChange(key, next)}
           />
         ))}
 
@@ -375,7 +445,7 @@ export default function Rankings() {
           aria-pressed={jamesBeardOnly}
           onClick={() => setJamesBeardOnly((v) => !v)}
           className={cn(
-            "flex h-12 items-center gap-2 rounded-2xl border-2 bg-white px-4 text-[16px] font-bold text-ink outline-none transition-colors hover:border-ink/30",
+            "flex h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl border-2 bg-white px-4 text-[16px] font-bold text-ink outline-none transition-colors hover:border-ink/30",
             jamesBeardOnly && "border-ink bg-ink text-white hover:border-ink",
           )}
         >
@@ -385,16 +455,102 @@ export default function Rankings() {
         {anyFilter && (
           <button
             type="button"
-            onClick={() => {
-              setFilters({ neighborhood: [], cuisine: [], dietary: [], ownership: [], meal: [] });
-              setJamesBeardOnly(false);
-            }}
-            className="flex h-12 items-center gap-1.5 rounded-2xl px-3 text-[15px] font-semibold text-slate hover:text-ink"
+            onClick={clearFilters}
+            className="flex h-12 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl px-3 text-[15px] font-semibold text-slate hover:text-ink"
           >
             <X className="h-4 w-4" /> Clear filters
           </button>
         )}
+        </div>
+
+        <button
+          type="button"
+          aria-label="Scroll filters right"
+          onClick={() => scrollStrip(1)}
+          disabled={!canScrollRight}
+          className="flex h-12 w-10 shrink-0 items-center justify-center rounded-2xl border-2 bg-white text-ink outline-none transition hover:border-ink/30 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <ChevronRight className="h-5 w-5" strokeWidth={3} />
+        </button>
       </div>
+
+      {/* Filters sidebar (same selections as the pills above) */}
+      <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
+        <SheetContent side="left" className="flex w-[320px] max-w-[85vw] flex-col gap-0 overflow-y-auto p-0">
+          <div className="border-b px-5 py-4 pr-12">
+            <SheetTitle className="text-[22px] font-extrabold tracking-tight text-ink">Filters</SheetTitle>
+            <SheetDescription className="mt-0.5 text-[14px] text-slate">Refine the rankings list.</SheetDescription>
+          </div>
+
+          <div className="flex-1 space-y-7 px-5 py-5">
+            {FILTERS.map(({ key, label }) => {
+              const selected = filters[key];
+              return (
+                <div key={key}>
+                  <h3 className="flex items-center gap-2 text-[16px] font-bold text-ink">
+                    {label}
+                    {selected.length > 0 && (
+                      <span className="tabular rounded-full bg-ink px-1.5 text-[12px] font-bold text-white">{selected.length}</span>
+                    )}
+                  </h3>
+                  <ul className="mt-2 space-y-0.5">
+                    {filterOptions[key].map((o) => (
+                      <li key={o}>
+                        <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-muted">
+                          <Checkbox
+                            checked={selected.includes(o)}
+                            onCheckedChange={(on) =>
+                              onFilterChange(key, on === true ? [...selected, o] : selected.filter((s) => s !== o))
+                            }
+                          />
+                          <span className="text-[15px] text-ink [overflow-wrap:anywhere]">{o}</span>
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                  {selected.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => onFilterChange(key, [])}
+                      className="mt-1 px-2 text-[14px] font-semibold text-slate hover:text-ink"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+
+            <div>
+              <h3 className="text-[16px] font-bold text-ink">Awards</h3>
+              <label className="mt-2 flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-muted">
+                <Checkbox checked={jamesBeardOnly} onCheckedChange={(on) => setJamesBeardOnly(on === true)} />
+                <span className="text-[15px] text-ink">James Beard Nominee or Winner</span>
+              </label>
+            </div>
+          </div>
+
+          <div className="flex gap-2 border-t px-5 pb-16 pt-4">
+            {anyFilter && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="flex h-12 flex-1 items-center justify-center rounded-2xl border-2 text-[16px] font-bold text-ink outline-none transition hover:border-ink/40"
+              >
+                Clear filters
+              </button>
+            )}
+            <SheetClose asChild>
+              <button
+                type="button"
+                className="flex h-12 flex-1 items-center justify-center rounded-2xl bg-cobalt text-[16px] font-bold text-white outline-none transition hover:brightness-110"
+              >
+                Hide filters
+              </button>
+            </SheetClose>
+          </div>
+        </SheetContent>
+      </Sheet>
 
       <div className="animate-rise mt-8 overflow-hidden rounded-[24px] border bg-white shadow-[0_2px_24px_-12px_rgba(10,16,48,0.18)] [animation-delay:120ms]">
         <div className="overflow-x-auto">
