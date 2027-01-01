@@ -1,5 +1,5 @@
 import { ArrowDown, Check, ChevronDown, ChevronLeft, ChevronRight, SlidersHorizontal, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { ScoreRing } from "@/components/ScoreRing";
@@ -223,6 +223,113 @@ function SortDropdown({
   );
 }
 
+/** Average / Maximize segmented toggle; fullWidth stretches it across the sidebar. */
+function ModeToggle({
+  mode,
+  onModeChange,
+  sort,
+  fullWidth = false,
+}: {
+  mode: Mode;
+  onModeChange: (m: Mode) => void;
+  sort: SortKey;
+  fullWidth?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex h-12 items-center rounded-2xl bg-track p-1 transition-opacity",
+        fullWidth ? "w-full flex-1" : "shrink-0",
+        sort === "both" && "opacity-55",
+      )}
+      role="radiogroup"
+      aria-label="Savings mode"
+      aria-disabled={sort === "both"}
+    >
+      {(["avg", "max"] as Mode[]).map((m) => (
+        <button
+          key={m}
+          type="button"
+          role="radio"
+          aria-checked={mode === m}
+          disabled={sort === "both"}
+          onClick={() => onModeChange(m)}
+          className={cn(
+            "h-full rounded-xl text-[16px] font-bold transition-all",
+            fullWidth ? "flex-1 px-2" : "px-5",
+            mode === m ? "bg-violet text-white shadow-sm" : "text-ink/80 hover:text-ink",
+            sort === "both" && "cursor-not-allowed",
+          )}
+        >
+          {m === "avg" ? "Average" : "Maximize"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Sort by + Average/Maximize as they appear at the top of the filters sidebar:
+    the sort dropdown expands inline (accordion) at full width. */
+function SidebarSortControls({
+  sort,
+  onSortChange,
+  modeToggle,
+  info,
+}: {
+  sort: SortKey;
+  onSortChange: (v: SortKey) => void;
+  modeToggle: ReactNode;
+  info: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="space-y-3">
+      <div>
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+          className="flex h-12 w-full items-center gap-2 whitespace-nowrap rounded-2xl border-2 border-ink/20 bg-white px-4 text-[16px] font-bold text-ink outline-none transition-colors hover:border-ink/40"
+        >
+          {`Sort by: ${SORT_LABELS[sort]}`}
+          <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 transition-transform", open && "rotate-180")} strokeWidth={3} />
+        </button>
+        {open && (
+          <div className="mt-2 w-full rounded-xl border bg-white p-1.5 shadow-[0_2px_16px_-8px_rgba(10,16,48,0.25)]">
+            {(Object.keys(SORT_LABELS) as SortKey[]).map((k) => {
+              const selected = sort === k;
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => {
+                    onSortChange(k);
+                    setOpen(false);
+                  }}
+                  className={cn(
+                    "flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-[15px] text-ink hover:bg-muted",
+                    selected && "bg-muted font-bold",
+                  )}
+                >
+                  <span className={cn("flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-2", selected ? "border-ink" : "border-ink/30")}>
+                    <span className={cn("h-2 w-2 rounded-full bg-ink", !selected && "invisible")} />
+                  </span>
+                  {SORT_LABELS[k]}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+      <div className="flex items-center gap-2">
+        {modeToggle}
+        {info}
+      </div>
+    </div>
+  );
+}
+
 /** The filter dropdowns as a vertical stack, used inside the sidebar/panel. */
 function FilterSidebarContent({
   filterOptions,
@@ -232,6 +339,7 @@ function FilterSidebarContent({
   onToggleAwards,
   anyFilter,
   onClear,
+  sortControls,
 }: {
   filterOptions: Record<FilterKey, string[]>;
   filters: Record<FilterKey, string[]>;
@@ -240,9 +348,11 @@ function FilterSidebarContent({
   onToggleAwards: () => void;
   anyFilter: boolean;
   onClear: () => void;
+  sortControls: ReactNode;
 }) {
   return (
     <div className="space-y-3">
+      {sortControls}
       {FILTERS.map(({ key, label }) => (
         <FilterPill
           key={key}
@@ -449,107 +559,7 @@ export default function Rankings() {
     );
   }
 
-  return (
-    <main className="mx-auto max-w-[1400px] px-5 pb-16 pt-8 md:px-8">
-      <h1 className="animate-rise text-[40px] font-black leading-[0.95] tracking-[-0.035em] text-ink sm:text-[56px] lg:text-[68px]">
-        Chicago Restaurant Week Rankings
-      </h1>
-
-      <div className="lg:flex lg:items-start lg:gap-6">
-        {/* Filters sidebar: inline on desktop so the page stays visible beside it */}
-        {filtersOpen && (
-          <aside className="animate-rise sticky top-6 hidden w-[288px] shrink-0 lg:block">
-            <div className="rounded-[24px] border bg-white p-4 shadow-[0_2px_24px_-12px_rgba(10,16,48,0.18)]">
-              <h2 className="px-1 pb-2 text-[18px] font-extrabold tracking-tight text-ink">Filters</h2>
-              <FilterSidebarContent
-          filterOptions={filterOptions}
-          filters={filters}
-          onFilterChange={onFilterChange}
-          jamesBeardOnly={jamesBeardOnly}
-          onToggleAwards={() => setJamesBeardOnly((v) => !v)}
-          anyFilter={anyFilter}
-          onClear={clearFilters}
-              />
-            </div>
-          </aside>
-        )}
-
-        <div className="min-w-0 flex-1">
-      <div className="animate-rise mt-7 flex items-center gap-2 [animation-delay:60ms]">
-        <button
-          type="button"
-          onClick={() => setFiltersOpen((v) => !v)}
-          aria-expanded={filtersOpen}
-          className="flex h-12 shrink-0 items-center gap-2 rounded-2xl border-2 border-ink/20 bg-white px-4 text-[16px] font-bold text-ink outline-none transition-colors hover:border-ink/40 lg:border-transparent lg:bg-violet lg:text-white lg:shadow-[0_8px_20px_-10px_hsl(var(--violet))] lg:hover:brightness-110"
-        >
-          <SlidersHorizontal className="h-4 w-4" strokeWidth={2.75} />
-          <span className="max-sm:hidden">{filtersOpen ? "Hide filters" : "Show filters"}</span>
-          {selectedCount > 0 && <span className="tabular rounded-full bg-ink/10 px-1.5 text-[13px] lg:bg-white/20">{selectedCount}</span>}
-        </button>
-
-        <button
-          type="button"
-          aria-label="Scroll filters left"
-          onClick={() => scrollStrip(-1)}
-          disabled={!canScrollLeft}
-          className="hidden h-12 w-10 shrink-0 items-center justify-center max-sm:hidden sm:flex rounded-2xl border-2 bg-white text-ink outline-none transition hover:border-ink/30 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <ChevronLeft className="h-5 w-5" strokeWidth={3} />
-        </button>
-
-        <div
-          ref={stripRef}
-          onScroll={updateCarets}
-          className="hidden min-w-0 flex-1 items-center gap-3 overflow-x-auto py-1 [scrollbar-width:none] sm:flex [&::-webkit-scrollbar]:hidden"
-        >
-        <DropdownMenu>
-          <DropdownMenuTrigger className="flex h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl bg-violet px-5 text-[16px] font-bold text-white shadow-[0_8px_20px_-10px_hsl(var(--violet))] outline-none transition hover:brightness-110">
-            Sort by: {SORT_LABELS[sort]}
-            <ChevronDown className="h-4 w-4" strokeWidth={3} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="min-w-[240px] rounded-xl p-1.5">
-            <DropdownMenuRadioGroup
-              value={sort}
-              onValueChange={(v) => {
-                setSort(v as SortKey);
-                // The overall score is built on averages, so "both" only makes sense with Average.
-                if (v === "both") setMode("avg");
-              }}
-            >
-              {(Object.keys(SORT_LABELS) as SortKey[]).map((k) => (
-                <DropdownMenuRadioItem key={k} value={k} className="rounded-lg py-2 text-[15px]">
-                  {SORT_LABELS[k]}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        <div
-          className={cn("flex h-12 shrink-0 items-center rounded-2xl bg-track p-1 transition-opacity", sort === "both" && "opacity-55")}
-          role="radiogroup"
-          aria-label="Savings mode"
-          aria-disabled={sort === "both"}
-        >
-          {(["avg", "max"] as Mode[]).map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="radio"
-              aria-checked={mode === m}
-              disabled={sort === "both"}
-              onClick={() => setMode(m)}
-              className={cn(
-                "h-full rounded-xl px-5 text-[16px] font-bold transition-all",
-                mode === m ? "bg-violet text-white shadow-sm" : "text-ink/80 hover:text-ink",
-                sort === "both" && "cursor-not-allowed",
-              )}
-            >
-              {m === "avg" ? "Average" : "Maximize"}
-            </button>
-          ))}
-        </div>
-
+  const modeInfo = (
         <InfoTip
           label="What Average and Maximize mean"
           contentClassName="max-w-[340px]"
@@ -596,7 +606,97 @@ export default function Rankings() {
             </>
           }
         />
+  );
+  const sortControls = (
+    <SidebarSortControls
+      sort={sort}
+      onSortChange={onSortChange}
+      modeToggle={<ModeToggle mode={mode} onModeChange={setMode} sort={sort} fullWidth />}
+      info={modeInfo}
+    />
+  );
 
+  return (
+    <main className="mx-auto max-w-[1400px] px-5 pb-16 pt-8 md:px-8">
+      <h1 className="animate-rise text-[40px] font-black leading-[0.95] tracking-[-0.035em] text-ink sm:text-[56px] lg:text-[68px]">
+        Chicago Restaurant Week Rankings
+      </h1>
+
+      <div className="lg:flex lg:items-start lg:gap-6">
+        {/* Filters sidebar: inline on desktop so the page stays visible beside it */}
+        {filtersOpen && (
+          <aside className="animate-rise sticky top-6 hidden w-[288px] shrink-0 lg:block">
+            <div className="rounded-[24px] border bg-white p-4 shadow-[0_2px_24px_-12px_rgba(10,16,48,0.18)]">
+              <h2 className="px-1 pb-2 text-[18px] font-extrabold tracking-tight text-ink">Filters</h2>
+              <FilterSidebarContent
+          filterOptions={filterOptions}
+          filters={filters}
+          onFilterChange={onFilterChange}
+          jamesBeardOnly={jamesBeardOnly}
+          onToggleAwards={() => setJamesBeardOnly((v) => !v)}
+          anyFilter={anyFilter}
+          onClear={clearFilters}
+          sortControls={sortControls}
+              />
+            </div>
+          </aside>
+        )}
+
+        <div className="min-w-0 flex-1">
+      <div className="animate-rise mt-7 flex items-center gap-2 [animation-delay:60ms]">
+        <button
+          type="button"
+          onClick={() => setFiltersOpen((v) => !v)}
+          aria-expanded={filtersOpen}
+          className="flex h-12 shrink-0 items-center gap-2 rounded-2xl border-2 border-ink/20 bg-white px-4 text-[16px] font-bold text-ink outline-none transition-colors hover:border-ink/40 lg:border-transparent lg:bg-violet lg:text-white lg:shadow-[0_8px_20px_-10px_hsl(var(--violet))] lg:hover:brightness-110"
+        >
+          <SlidersHorizontal className="h-4 w-4" strokeWidth={2.75} />
+          <span className="max-sm:hidden">{filtersOpen ? "Hide filters" : "Show filters"}</span>
+          {selectedCount > 0 && <span className="tabular rounded-full bg-ink/10 px-1.5 text-[13px] lg:bg-white/20">{selectedCount}</span>}
+        </button>
+
+        <button
+          type="button"
+          aria-label="Scroll filters left"
+          onClick={() => scrollStrip(-1)}
+          disabled={!canScrollLeft}
+          className="hidden h-12 w-10 shrink-0 items-center justify-center max-sm:hidden sm:flex rounded-2xl border-2 bg-white text-ink outline-none transition hover:border-ink/30 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <ChevronLeft className="h-5 w-5" strokeWidth={3} />
+        </button>
+
+        <div
+          ref={stripRef}
+          onScroll={updateCarets}
+          className="hidden min-w-0 flex-1 items-center gap-3 overflow-x-auto py-1 [scrollbar-width:none] sm:flex [&::-webkit-scrollbar]:hidden"
+        >
+        {!filtersOpen && (<>
+        <DropdownMenu>
+          <DropdownMenuTrigger className="flex h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl bg-violet px-5 text-[16px] font-bold text-white shadow-[0_8px_20px_-10px_hsl(var(--violet))] outline-none transition hover:brightness-110">
+            Sort by: {SORT_LABELS[sort]}
+            <ChevronDown className="h-4 w-4" strokeWidth={3} />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="min-w-[240px] rounded-xl p-1.5">
+            <DropdownMenuRadioGroup
+              value={sort}
+              onValueChange={(v) => {
+                setSort(v as SortKey);
+                // The overall score is built on averages, so "both" only makes sense with Average.
+                if (v === "both") setMode("avg");
+              }}
+            >
+              {(Object.keys(SORT_LABELS) as SortKey[]).map((k) => (
+                <DropdownMenuRadioItem key={k} value={k} className="rounded-lg py-2 text-[15px]">
+                  {SORT_LABELS[k]}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        <ModeToggle mode={mode} onModeChange={setMode} sort={sort} />
+        {modeInfo}
+        </>)}
         {!filtersOpen && (<>
         {FILTERS.map(({ key, label }) => (
           <FilterPill
@@ -774,6 +874,7 @@ export default function Rankings() {
           onToggleAwards={() => setJamesBeardOnly((v) => !v)}
           anyFilter={anyFilter}
           onClear={clearFilters}
+          sortControls={sortControls}
               />
             </div>
             <div className="border-t px-5 pb-16 pt-4">
