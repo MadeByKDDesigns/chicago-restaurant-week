@@ -21,12 +21,25 @@
   </head>
 
 <script>
-  window.goatcounter = {
-    path: function () {
-      var h = location.hash;
-      var p = h.indexOf('#/') === 0 ? h.slice(1) : location.pathname;
-      return p.split('?')[0].replace(/\/+$/, '') || '/';
-    },
+window.goatcounter = {
+  path: function () {
+    var h = location.hash;
+    var p = h.indexOf('#/') === 0 ? h.slice(1) : location.pathname;
+    p = p.split('?')[0].replace(/\/+$/, '') || '/';
+    try {
+      var last = JSON.parse(localStorage.getItem('lastPage') || 'null');
+      var recent = last && Date.now() - last.time < 30 * 60 * 1000;
+      if (recent && last.page !== p) {
+        var step = 'flow: ' + last.page + ' > ' + p;
+        setTimeout(function () {
+          window.goatcounter.count({ path: step, title: step, referrer: '', event: true });
+        }, 0);
+      }
+      localStorage.setItem('lastPage', JSON.stringify({ page: p, time: Date.now() }));
+    } catch (e) {}
+    return p;
+  },
+};
   };
 </script>
 <script data-goatcounter="https://kddesigns.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
