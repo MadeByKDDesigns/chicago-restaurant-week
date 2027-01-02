@@ -5,10 +5,10 @@ const KD_DESIGNS_URL = "https://madebykddesigns.github.io";
 
 const navigationItems = [
   { label: "About", path: `${KD_DESIGNS_URL}/` },
-  { label: "Apps", path: `${KD_DESIGNS_URL}/apps` },
+  { label: "Apps", path: `${KD_DESIGNS_URL}/#/apps` },
   // This site IS the Restaurant Week destination, so it stays here and active.
   { label: "Restaurant Week", path: "/" },
-  { label: "Contact", path: `${KD_DESIGNS_URL}/contact` },
+  { label: "Contact", path: `${KD_DESIGNS_URL}/#/contact` },
 ];
 
 export function SiteHeader() {
