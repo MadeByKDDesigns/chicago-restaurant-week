@@ -20,6 +20,17 @@
     <link rel="apple-touch-icon" href="/icon.png" />
   </head>
 
+<script>
+  window.goatcounter = {
+    path: function () {
+      var h = location.hash;
+      var p = h.indexOf('#/') === 0 ? h.slice(1) : location.pathname;
+      return p.split('?')[0].replace(/\/+$/, '') || '/';
+    },
+  };
+</script>
+<script data-goatcounter="https://kddesigns.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+  
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
