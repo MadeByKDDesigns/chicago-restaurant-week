@@ -115,3 +115,108 @@
     animation: none;
   }
 }
+
+/* KD Designs global header (shared with madebykddesigns.github.io) + Restaurant Week sub-menu. */
+.site-header {
+  align-items: center;
+  background: #fffdfb;
+  border-bottom: 1px solid #eee9e8;
+  display: flex;
+  font-family: "DM Sans", sans-serif;
+  justify-content: space-between;
+  min-height: 52px;
+  padding: 0 clamp(24px, 4vw, 44px);
+  position: relative;
+  z-index: 2;
+}
+
+.site-header .brand {
+  background: transparent;
+  color: #14151d;
+  cursor: pointer;
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  padding: 0;
+  text-decoration: none;
+}
+
+.site-nav {
+  align-items: center;
+  display: flex;
+  gap: clamp(14px, 2.5vw, 32px);
+}
+
+.site-subnav {
+  align-items: center;
+  background: #fffdfb;
+  border-bottom: 1px solid #eee9e8;
+  display: flex;
+  font-family: "DM Sans", sans-serif;
+  gap: clamp(14px, 2.5vw, 32px);
+  min-height: 40px;
+  padding: 0 clamp(24px, 4vw, 44px);
+  position: relative;
+  z-index: 2;
+}
+
+.nav-link {
+  background: transparent;
+  color: #646570;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 10px 0;
+  position: relative;
+  text-decoration: none;
+  transition: color 180ms ease;
+}
+
+.nav-link::after {
+  background: #f70746;
+  bottom: 5px;
+  content: "";
+  height: 2px;
+  left: 0;
+  position: absolute;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 180ms ease;
+  width: 100%;
+}
+
+.nav-link:hover,
+.nav-link.is-active {
+  color: #f70746;
+}
+
+.nav-link.is-active::after {
+  transform: scaleX(1);
+}
+
+@media (max-width: 680px) {
+  .site-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+    padding-bottom: 14px;
+    padding-top: 18px;
+  }
+
+  .site-nav {
+    flex-wrap: wrap;
+    gap: 8px 20px;
+  }
+
+  .site-subnav {
+    gap: 8px 20px;
+    min-height: 0;
+    padding-bottom: 6px;
+    padding-top: 6px;
+  }
+
+  .nav-link {
+    padding: 4px 0 8px;
+  }
+}
