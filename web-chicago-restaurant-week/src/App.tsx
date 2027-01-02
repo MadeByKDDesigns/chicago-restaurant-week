@@ -1,3 +1,4 @@
+import { PageCounter } from '@/components/PageCounter';
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
@@ -26,6 +27,7 @@ const App = () => (
     <TooltipProvider>
       <Toaster theme="light" position="top-center" />
       <BrowserRouter basename={import.meta.env.BASE_URL} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <PageCounter />
         <ScrollToTop />
         <div className="min-h-screen bg-white">
           <SiteHeader />
