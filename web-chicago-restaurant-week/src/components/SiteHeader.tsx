@@ -25,7 +25,7 @@ export function SiteHeader() {
               <NavLink
                 key={item.path}
                 to={item.path}
-                className={({ isActive }) => `nav-link ${isActive ? "is-active" : ""}`}
+                className="nav-link is-active"
                 end={item.path === "/"}
               >
                 {item.label}
